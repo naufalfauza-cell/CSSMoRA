@@ -31,7 +31,7 @@
   <script src="./letter-signature-placement.js?v=20261029-v2" defer></script>
   <script src="./letter-signatures.js?v=20261116-signed-filename" defer></script>
   <script src="./workflow-domain.js?v=20261023-akunpro-launch-v1" defer></script>
-  <script src="./workflows.js?v=20261116-public-uploads" defer></script>
+  <script src="./workflows.js?v=20261210-lapor-prestasi" defer></script>
   <script src="./program-workflow-domain.js?v=20261023-program-lpj-v1" defer></script>
   <script src="./program-workflow.js?v=20261121-rekap-absensi" defer></script>
   <script src="./program-documents.js?v=20261117-audit-pengurus" defer></script>
@@ -715,13 +715,13 @@
         <section class="achievement-admin-subpanel achievement-recap-management" id="achievement-verification-panel" role="tabpanel" aria-labelledby="tab-achievement-verification" hidden>
         <div class="workflow-heading"><div><span class="admin-kicker">REKAP PRESTASI</span><h3>Verifikasi capaian lomba</h3><p>Hanya capaian yang disetujui yang akan tampil pada daftar publik.</p></div><button class="member-option-button" id="achievement-record-refresh" type="button">↻ Muat ulang</button></div>
         <p class="form-message" id="achievement-record-message" role="status" aria-live="polite"></p>
-        <div class="achievement-record-toolbar"><div class="achievement-admin-filters" role="group" aria-label="Filter status capaian"><button type="button" class="achievement-filter is-active" data-achievement-record-filter="pending">Menunggu</button><button type="button" class="achievement-filter" data-achievement-record-filter="approved">Disetujui</button><button type="button" class="achievement-filter" data-achievement-record-filter="rejected">Ditolak</button><button type="button" class="achievement-filter" data-achievement-record-filter="all">Semua</button></div><input id="achievement-record-search" type="search" placeholder="Cari lomba atau nama…" aria-label="Cari capaian prestasi"><span class="record-count" id="achievement-record-count">—</span></div>
+        <div class="achievement-record-toolbar"><div class="achievement-admin-filters" role="group" aria-label="Filter status capaian"><button type="button" class="achievement-filter is-active" data-achievement-record-filter="pending">Menunggu</button><button type="button" class="achievement-filter" data-achievement-record-filter="approved">Disetujui</button><button type="button" class="achievement-filter" data-achievement-record-filter="rejected">Ditolak</button><button type="button" class="achievement-filter" data-achievement-record-filter="all">Semua</button></div><input id="achievement-record-search" type="search" placeholder="Cari lomba, penyelenggara, atau peserta…" aria-label="Cari capaian prestasi"><span class="record-count" id="achievement-record-count">—</span></div>
         <div class="achievement-record-list" id="achievement-record-list"><p class="records-empty">Masuk ke sistem untuk memuat capaian.</p></div>
         </section>
       </section>
       <dialog class="workflow-proof-dialog" id="achievement-record-proof-dialog" aria-labelledby="achievement-record-proof-title">
-        <form method="dialog"><button class="workflow-proof-close" id="achievement-record-proof-close" aria-label="Tutup sertifikat">×</button></form>
-        <h3 id="achievement-record-proof-title">Sertifikat prestasi</h3><iframe id="achievement-record-proof-frame" title="Sertifikat prestasi" referrerpolicy="no-referrer"></iframe>
+        <form method="dialog"><button class="workflow-proof-close" id="achievement-record-proof-close" aria-label="Tutup bukti penghargaan">×</button></form>
+        <h3 id="achievement-record-proof-title">Bukti penghargaan</h3><iframe id="achievement-record-proof-frame" title="Bukti penghargaan" referrerpolicy="no-referrer"></iframe>
       </dialog>
       <section class="management-panel access-management-panel" id="access-panel" role="tabpanel" aria-labelledby="tab-access" hidden>
         <div class="access-heading">
