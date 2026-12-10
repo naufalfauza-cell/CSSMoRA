@@ -20,7 +20,7 @@ test('form dan panel pengurus menampilkan penyelenggara dengan benar', () => {
 });
 
 test('migrasi menyimpan penyelenggara melalui RPC khusus service role', () => {
-  const migration = readFileSync(require.resolve('../supabase/migrations/20261210023000_achievement_record_organizer.sql'), 'utf8');
+  const migration = readFileSync(require.resolve('../supabase/migrations/20261210022656_achievement_record_organizer.sql'), 'utf8');
   assert.match(migration, /set organizer = btrim\(p_organizer\)/);
   assert.match(migration, /from public, anon, authenticated;[\s\S]+to service_role;/);
 });
