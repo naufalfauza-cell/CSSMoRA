@@ -13,7 +13,7 @@
     let rows=recordFilter==='all'?records:records.filter(row=>row.status===recordFilter);
     rows=rows.filter(row=>{
       const names=participants.filter(person=>person.record_id===row.id).map(person=>person.member_name).join(' ');
-      return `${row.competition_name} ${row.award_title} ${names}`.toLowerCase().includes(query);
+      return `${row.competition_name} ${row.award_title} ${row.organizer||''} ${names}`.toLowerCase().includes(query);
     });
     $('#achievement-record-count').textContent=`${rows.length} capaian`;
     const list=$('#achievement-record-list');
@@ -22,7 +22,7 @@
     list.innerHTML=rows.map(row=>{
       const team=participants.filter(person=>person.record_id===row.id);
       const names=team.map(person=>`${escape(person.member_name)} · ${escape(person.cohort)}`).join(', ');
-      return `<article class="achievement-record-card" data-record-id="${escape(row.id)}"><header><div><span class="record-status ${row.status==='approved'?'published':''}">${labels[row.status]||escape(row.status)}</span><h4>${escape(row.competition_name)}</h4><p>${escape(row.award_title)} · ${dateLabel(row.event_date)} · ${escape(row.competition_level)}</p></div><button type="button" data-record-action="certificate" data-id="${escape(row.id)}">Lihat sertifikat ↗</button></header><div class="achievement-record-meta"><span>${row.participation_type==='tim'?'Tim':'Individu'}</span>${row.competition_category?`<span>${escape(row.competition_category)}</span>`:''}</div><p class="achievement-record-members"><small>Peserta</small>${names||'Nama tidak tersedia'}</p>${row.contact_email?`<p class="achievement-record-email">${escape(row.contact_email)}</p>`:''}${row.review_note?`<p class="achievement-record-note">Catatan: ${escape(row.review_note)}</p>`:''}${row.status==='pending'?`<div class="achievement-record-review"><label>Catatan peninjauan<input type="text" maxlength="1000" data-review-note placeholder="Wajib diisi jika ditolak"></label><button type="button" data-record-action="reject" data-id="${escape(row.id)}" class="achievement-record-reject">Tolak</button><button type="button" data-record-action="approve" data-id="${escape(row.id)}" class="achievement-record-approve">Setujui</button></div>`:''}</article>`;
+      return `<article class="achievement-record-card" data-record-id="${escape(row.id)}"><header><div><span class="record-status ${row.status==='approved'?'published':''}">${labels[row.status]||escape(row.status)}</span><h4>${escape(row.competition_name)}</h4><p>${escape(row.award_title)} · ${dateLabel(row.event_date)} · ${escape(row.competition_level)}</p></div><button type="button" data-record-action="certificate" data-id="${escape(row.id)}">Lihat bukti ↗</button></header>${row.organizer?`<p>Penyelenggara: ${escape(row.organizer)}</p>`:""}<div class="achievement-record-meta"><span>${row.participation_type==='tim'?'Tim':'Individu'}</span>${row.competition_category?`<span>${escape(row.competition_category)}</span>`:''}</div><p class="achievement-record-members"><small>Peserta</small>${names||'Nama tidak tersedia'}</p>${row.contact_email?`<p class="achievement-record-email">${escape(row.contact_email)}</p>`:''}${row.review_note?`<p class="achievement-record-note">Catatan: ${escape(row.review_note)}</p>`:''}${row.status==='pending'?`<div class="achievement-record-review"><label>Catatan peninjauan<input type="text" maxlength="1000" data-review-note placeholder="Wajib diisi jika ditolak"></label><button type="button" data-record-action="reject" data-id="${escape(row.id)}" class="achievement-record-reject">Tolak</button><button type="button" data-record-action="approve" data-id="${escape(row.id)}" class="achievement-record-approve">Setujui</button></div>`:''}</article>`;
     }).join('');
   }
   async function loadAchievementRecords(){
@@ -50,7 +50,7 @@
       try{
         const path=row.certificate_path.split('/').map(encodeURIComponent).join('/');
         const response=await authenticatedFetch(`${config.url}/storage/v1/object/sign/cssmora-achievement-certificates/${path}`,{method:'POST',headers:{...baseHeaders(),Authorization:`Bearer ${session.access_token}`},body:JSON.stringify({expiresIn:3600})});
-        const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Sertifikat belum dapat dibuka.');
+        const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.message||'Bukti penghargaan belum dapat dibuka.');
         const url=data.signedURL?.startsWith('http')?data.signedURL:`${config.url}/storage/v1${data.signedURL}`;
         $('#achievement-record-proof-frame').src=url;$('#achievement-record-proof-dialog').showModal();
       }catch(error){showMessage('#achievement-record-message',error.message,'error');}return;
@@ -81,30 +81,60 @@
       try{const response=await window.cssmoraFetch(`${config.url}/rest/v1/rpc/cssmora_public_achievement_member_roster`,{method:'POST',headers:{apikey:config.publishableKey,'Content-Type':'application/json'},body:'{}'});const rows=await response.json();if(!response.ok)throw new Error(rows.message||'Roster anggota tidak dapat dimuat.');roster=rows;renderLeader();renderTeam();}
       catch(error){memberSelect.innerHTML='<option value="">Roster tidak dapat dimuat</option>';$('#public-achievement-message').textContent=error.message;$('#public-achievement-message').dataset.kind='error';}
     }
-    document.querySelectorAll('input[name="public_participation_type"]').forEach(input=>input.addEventListener('change',()=>{$('#public-achievement-team-fields').hidden=publicForm.elements.public_participation_type.value!=='tim';if(publicForm.elements.public_participation_type.value!=='tim')selected.clear();renderTeam();}));
-    memberSelect.addEventListener('change',renderTeam);$('#public-achievement-member-search').addEventListener('input',renderTeam);
-    memberList.addEventListener('change',event=>{const input=event.target.closest('input[type="checkbox"]');if(!input)return;if(input.checked)selected.add(input.value);else selected.delete(input.value);});
+    const isTeam=()=>publicForm.elements.public_participation_type.value==='tim';
+    const teamCount=$('#public-achievement-team-count');
+    function updateTeamCount(){
+      const count=Number(Boolean(memberSelect.value))+selected.size;
+      teamCount.textContent=count+' anggota dipilih (minimal 2, termasuk ketua tim).';
+    }
+    function updateParticipation(){
+      $('#public-achievement-team-fields').hidden=!isTeam();
+      $('#public-achievement-leader-label').textContent=isTeam()?'Ketua tim':'Nama anggota';
+      if(!isTeam())selected.clear();
+      renderTeam();
+      updateTeamCount();
+    }
+    document.querySelectorAll('input[name="public_participation_type"]').forEach(input=>input.addEventListener('change',updateParticipation));
+    memberSelect.addEventListener('change',()=>{
+      selected.delete(memberSelect.value);
+      renderTeam();
+      updateTeamCount();
+    });
+    $('#public-achievement-member-search').addEventListener('input',renderTeam);
+    memberList.addEventListener('change',event=>{
+      const input=event.target.closest('input[type="checkbox"]');
+      if(!input)return;
+      if(input.checked)selected.add(input.value);
+      else selected.delete(input.value);
+      updateTeamCount();
+    });
     publicForm.addEventListener('submit',async event=>{
       event.preventDefault();const message=$('#public-achievement-message'),button=$('#public-achievement-submit'),source=$('#public-achievement-certificate').files[0];message.textContent='';message.dataset.kind='';
-      if(!publicForm.reportValidity())return;if(!source){message.textContent='Unggah sertifikat atau bukti penghargaan.';message.dataset.kind='error';return;}
-      if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(source.type)){message.textContent='Format berkas harus JPG, PNG, WebP, atau PDF.';message.dataset.kind='error';return;}
+      if(!publicForm.reportValidity())return;
       const type=publicForm.elements.public_participation_type.value;let ids=[];
       try{ids=domain.participantIds(type,memberSelect.value,type==='tim'?[...selected]:[]);}catch(error){message.textContent=error.message;message.dataset.kind='error';return;}
+      if(ids.length>20){message.textContent='Satu laporan dibatasi maksimal 20 peserta.';message.dataset.kind='error';return;}
+      const organizer=publicForm.elements.organizer.value.trim();
+      if(organizer.length<2){message.textContent='Isi nama instansi penyelenggara.';message.dataset.kind='error';return;}
+      if(!source||!['image/jpeg','image/png','image/webp','application/pdf'].includes(source.type)){
+        message.textContent='Unggah foto atau sertifikat dalam format JPG, PNG, WebP, atau PDF.';message.dataset.kind='error';return;
+      }
       const id=crypto.randomUUID();button.disabled=true;button.textContent='Mengirim…';
       try{
         const file=source.type==='application/pdf'
       ? await window.CSSMoRAUpload.compressEvidencePdf(source)
       : await window.CSSMoRAUpload.compressImage(source,{maxBytes:2*1024*1024});
-        const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[file.type];if(!extension)throw new Error('Format berkas sertifikat tidak didukung.');
-        const payload={id,competition_name:publicForm.elements.competition_name.value.trim(),competition_level:publicForm.elements.competition_level.value,
+        const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'}[file.type];if(!extension)throw new Error('Format bukti penghargaan tidak didukung.');
+        const payload={id,organizer,competition_name:publicForm.elements.competition_name.value.trim(),competition_level:publicForm.elements.competition_level.value,
           competition_category:publicForm.elements.competition_category.value.trim(),participation_type:type,award_title:publicForm.elements.award_title.value.trim(),
           event_date:publicForm.elements.event_date.value,contact_email:publicForm.elements.contact_email.value.trim()||null,member_ids:ids};
         const body=new FormData();body.append('payload',JSON.stringify(payload));body.append('certificate',file,`certificate.${extension}`);
         const response=await window.cssmoraFetch(`${config.url}/functions/v1/submit-achievement-record`,{method:'POST',headers:{apikey:config.publishableKey},body});
         const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'Capaian belum berhasil dikirim.');
-        message.innerHTML=`Laporan <strong>${escape(result.request_number||'')}</strong> terkirim dan menunggu verifikasi pengurus.`;message.dataset.kind='success';publicForm.reset();selected.clear();$('#public-achievement-team-fields').hidden=true;renderLeader();renderTeam();
+        message.innerHTML=`Laporan <strong>${escape(result.request_number||'')}</strong> terkirim dan menunggu verifikasi pengurus.`;message.dataset.kind='success';publicForm.reset();renderLeader();updateParticipation();
       }catch(error){message.textContent=error.message;message.dataset.kind='error';}finally{button.disabled=false;button.innerHTML='Kirim capaian <span aria-hidden="true">↗</span>';}
     });
+    updateParticipation();
     void loadPublicRoster();void loadPublicAchievements();
   }
   if($('#public-achievement-date'))$('#public-achievement-date').max=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta'}).format(new Date());
